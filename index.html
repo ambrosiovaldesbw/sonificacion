@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sonificación RGB de Imágenes</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top, #172554 0%, #080b16 40%, #03050a 100%);
+      color: white;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .contenedor {
+      width: min(1200px, 94%);
+      margin: auto;
+      padding: 35px 0 60px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 8px;
+      font-size: 38px;
+    }
+
+    .subtitulo {
+      text-align: center;
+      color: #a9b4ca;
+      margin-bottom: 30px;
+    }
+
+    .panel {
+      background: rgba(13, 18, 32, 0.85);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(10px);
+    }
+
+    .controles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    button,
+    .botonArchivo {
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 15px;
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+      transition: 0.2s;
+    }
+
+    button:hover,
+    .botonArchivo:hover {
+      transform: translateY(-2px);
+      background: #3b82f6;
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .imagen-container {
+      position: relative;
+      width: 100%;
+      height: 550px;
+      background: #02040a;
+      border-radius: 15px;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas {
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+    }
+
+    .infoRGB {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .tarjeta {
+      padding: 18px;
+      border-radius: 14px;
+      background: #111827;
+      text-align: center;
+    }
+
+    .tarjeta h3 {
+      margin: 0 0 8px;
+    }
+
+    .valor {
+      font-size: 28px;
+      font-weight: bold;
+    }
+
+    .rojo {
+      color: #ff5c5c;
+    }
+
+    .verde {
+      color: #63e68a;
+    }
+
+    .azul {
+      color: #60a5fa;
+    }
+
+    .barra {
+      width: 100%;
+      height: 8px;
+      background: #262d3c;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .relleno {
+      height: 100%;
+      width: 0%;
+      transition: width 0.08s linear;
+    }
+
+    #barraR {
+      background: #ef4444;
+    }
+
+    #barraG {
+      background: #22c55e;
+    }
+
+    #barraB {
+      background: #3b82f6;
+    }
+
+    .estado {
+      text-align: center;
+      color: #a9b4ca;
+      margin-top: 15px;
+    }
+
+    .configuracion {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 30px;
+    }
+
+    .controlSlider {
+      min-width: 220px;
+    }
+
+    .controlSlider label {
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .leyenda {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .leyenda div {
+      background: #0f172a;
+      padding: 15px;
+      border-radius: 12px;
+    }
+
+    @media (max-width: 700px) {
+      .infoRGB,
+      .leyenda {
+        grid-template-columns: 1fr;
+      }
+
+      .imagen-container {
+        height: 400px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="contenedor">
+
+  <h1>SONIFICACIÓN RGB</h1>
+
+  <div class="subtitulo">
+    Escucha una imagen transformando sus valores de color en sonido.
+  </div>
+
+  <!-- CONTROLES -->
+  <div class="panel">
+
+    <div class="controles">
+
+      <label class="botonArchivo">
+        Cargar imagen
+        <input type="file" id="archivo" accept="image/*">
+      </label>
+
+      <button id="btnPlay" disabled>
+        ▶ Sonificar
+      </button>
+
+      <button id="btnStop" disabled>
+        ■ Detener
+      </button>
+
+    </div>
+
+  </div>
+
+
+  <!-- IMAGEN -->
+  <div class="panel">
+
+    <div class="imagen-container">
+      <canvas id="canvas"></canvas>
+    </div>
+
+    <div class="estado" id="estado">
+      Carga una imagen para comenzar.
+    </div>
+
+  </div>
+
+
+  <!-- DATOS RGB -->
+  <div class="infoRGB">
+
+    <div class="tarjeta">
+      <h3 class="rojo">R — NOTA</h3>
+
+      <div class="valor rojo" id="valorR">
+        0
+      </div>
+
+      <div id="nota">
+        -
+      </div>
+
+      <div class="barra">
+        <div class="relleno" id="barraR"></div>
+      </div>
+    </div>
+
+
+    <div class="tarjeta">
+      <h3 class="verde">G — VOLUMEN</h3>
+
+      <div class="valor verde" id="valorG">
+        0
+      </div>
+
+      <div id="volumen">
+        0 %
+      </div>
+
+      <div class="barra">
+        <div class="relleno" id="barraG"></div>
+      </div>
+    </div>
+
+
+    <div class="tarjeta">
+      <h3 class="azul">B — EFECTO</h3>
+
+      <div class="valor azul" id="valorB">
+        0
+      </div>
+
+      <div id="efecto">
+        0 %
+      </div>
+
+      <div class="barra">
+        <div class="relleno" id="barraB"></div>
+      </div>
+    </div>
+
+  </div>
+
+
+  <!-- CONFIGURACIÓN -->
+  <div class="panel">
+
+    <div class="configuracion">
+
+      <div class="controlSlider">
+
+        <label>
+          Velocidad de escaneo
+        </label>
+
+        <input
+          type="range"
+          id="velocidad"
+          min="10"
+          max="150"
+          value="45"
+        >
+
+      </div>
+
+
+      <div class="controlSlider">
+
+        <label>
+          Tamaño de análisis
+        </label>
+
+        <input
+          type="range"
+          id="tamano"
+          min="1"
+          max="30"
+          value="8"
+        >
+
+      </div>
+
+    </div>
+
+
+    <div class="leyenda">
+
+      <div>
+        <strong class="rojo">ROJO → FRECUENCIA</strong>
+        <br><br>
+        Determina qué nota del instrumento se escucha.
+      </div>
+
+      <div>
+        <strong class="verde">VERDE → VOLUMEN</strong>
+        <br><br>
+        Determina la intensidad sonora.
+      </div>
+
+      <div>
+        <strong class="azul">AZUL → EFECTOS</strong>
+        <br><br>
+        Determina la cantidad de reverberación y eco.
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<script>
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d", {
+  willReadFrequently: true
+});
+
+const inputArchivo = document.getElementById("archivo");
+
+const btnPlay = document.getElementById("btnPlay");
+const btnStop = document.getElementById("btnStop");
+
+const estado = document.getElementById("estado");
+
+const valorR = document.getElementById("valorR");
+const valorG = document.getElementById("valorG");
+const valorB = document.getElementById("valorB");
+
+const barraR = document.getElementById("barraR");
+const barraG = document.getElementById("barraG");
+const barraB = document.getElementById("barraB");
+
+const notaTexto = document.getElementById("nota");
+const volumenTexto = document.getElementById("volumen");
+const efectoTexto = document.getElementById("efecto");
+
+const velocidadSlider = document.getElementById("velocidad");
+const tamanoSlider = document.getElementById("tamano");
+
+
+let imagen = new Image();
+
+let imagenCargada = false;
+
+let posicionX = 0;
+
+let reproduciendo = false;
+
+let temporizador = null;
+
+let imageDataOriginal = null;
+
+
+// ============================================
+// AUDIO
+// ============================================
+
+let audioContext;
+
+let oscillator;
+
+let gainNode;
+
+let filterNode;
+
+let delayNode;
+
+let delayGain;
+
+let reverbNode;
+
+
+// ============================================
+// NOTAS DE PIANO / ÓRGANO
+// ============================================
+
+// Escala pentatónica para que el resultado
+// sea más musical.
+
+const notas = [
+
+  {nombre:"C2", frecuencia:65.41},
+  {nombre:"D2", frecuencia:73.42},
+  {nombre:"E2", frecuencia:82.41},
+  {nombre:"G2", frecuencia:98.00},
+  {nombre:"A2", frecuencia:110.00},
+
+  {nombre:"C3", frecuencia:130.81},
+  {nombre:"D3", frecuencia:146.83},
+  {nombre:"E3", frecuencia:164.81},
+  {nombre:"G3", frecuencia:196.00},
+  {nombre:"A3", frecuencia:220.00},
+
+  {nombre:"C4", frecuencia:261.63},
+  {nombre:"D4", frecuencia:293.66},
+  {nombre:"E4", frecuencia:329.63},
+  {nombre:"G4", frecuencia:392.00},
+  {nombre:"A4", frecuencia:440.00},
+
+  {nombre:"C5", frecuencia:523.25},
+  {nombre:"D5", frecuencia:587.33},
+  {nombre:"E5", frecuencia:659.25},
+  {nombre:"G5", frecuencia:783.99},
+  {nombre:"A5", frecuencia:880.00},
+
+  {nombre:"C6", frecuencia:1046.50}
+
+];
+
+
+// ============================================
+// CARGAR IMAGEN
+// ============================================
+
+inputArchivo.addEventListener("change", function(event) {
+
+  const archivo = event.target.files[0];
+
+  if (!archivo) return;
+
+  detener();
+
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+
+    imagen = new Image();
+
+    imagen.onload = function() {
+
+      prepararImagen();
+
+      imagenCargada = true;
+
+      btnPlay.disabled = false;
+
+      estado.textContent =
+        "Imagen preparada. Presiona SONIFICAR.";
+
+    };
+
+    imagen.src = e.target.result;
+
+  };
+
+  reader.readAsDataURL(archivo);
+
+});
+
+
+// ============================================
+// PREPARAR IMAGEN
+// ============================================
+
+function prepararImagen() {
+
+  const maxWidth = 1000;
+  const maxHeight = 550;
+
+  let ancho = imagen.width;
+  let alto = imagen.height;
+
+  const escala = Math.min(
+    maxWidth / ancho,
+    maxHeight / alto,
+    1
+  );
+
+  ancho *= escala;
+  alto *= escala;
+
+  canvas.width = ancho;
+  canvas.height = alto;
+
+  ctx.drawImage(
+    imagen,
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+
+  imageDataOriginal =
+    ctx.getImageData(
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+}
+
+
+// ============================================
+// INICIAR AUDIO
+// ============================================
+
+function iniciarAudio() {
+
+  audioContext =
+    new (window.AudioContext ||
+         window.webkitAudioContext)();
+
+
+  // OSCILADOR PRINCIPAL
+
+  oscillator =
+    audioContext.createOscillator();
+
+  oscillator.type = "triangle";
+
+
+  // FILTRO PARA DARLE CARÁCTER DE ÓRGANO
+
+  filterNode =
+    audioContext.createBiquadFilter();
+
+  filterNode.type = "lowpass";
+  filterNode.frequency.value = 2500;
+
+
+  // VOLUMEN
+
+  gainNode =
+    audioContext.createGain();
+
+  gainNode.gain.value = 0;
+
+
+  // DELAY
+
+  delayNode =
+    audioContext.createDelay(2);
+
+  delayNode.delayTime.value = 0.25;
+
+
+  delayGain =
+    audioContext.createGain();
+
+  delayGain.gain.value = 0;
+
+
+  // CONEXIONES
+
+  oscillator.connect(filterNode);
+
+  filterNode.connect(gainNode);
+
+  gainNode.connect(audioContext.destination);
+
+
+  // Ruta de eco
+
+  gainNode.connect(delayNode);
+
+  delayNode.connect(delayGain);
+
+  delayGain.connect(delayNode);
+
+  delayGain.connect(audioContext.destination);
+
+
+  oscillator.start();
+
+}
+
+
+// ============================================
+// SONIFICAR
+// ============================================
+
+btnPlay.addEventListener("click", async function() {
+
+  if (!imagenCargada) return;
+
+  if (reproduciendo) return;
+
+  if (!audioContext) {
+
+    iniciarAudio();
+
+  }
+
+  if (audioContext.state === "suspended") {
+
+    await audioContext.resume();
+
+  }
+
+  reproduciendo = true;
+
+  posicionX = 0;
+
+  btnPlay.disabled = true;
+  btnStop.disabled = false;
+
+  estado.textContent =
+    "Escaneando y sonificando imagen...";
+
+  escanear();
+
+});
+
+
+// ============================================
+// DETENER
+// ============================================
+
+btnStop.addEventListener("click", detener);
+
+
+function detener() {
+
+  reproduciendo = false;
+
+  clearTimeout(temporizador);
+
+  if (gainNode && audioContext) {
+
+    gainNode.gain.setTargetAtTime(
+      0,
+      audioContext.currentTime,
+      0.03
+    );
+
+  }
+
+  if (imagenCargada) {
+
+    dibujarOriginal();
+
+  }
+
+  btnPlay.disabled = !imagenCargada;
+
+  btnStop.disabled = true;
+
+  estado.textContent =
+    imagenCargada
+    ? "Sonificación detenida."
+    : "Carga una imagen para comenzar.";
+
+}
+
+
+// ============================================
+// ESCANEO
+// ============================================
+
+function escanear() {
+
+  if (!reproduciendo) return;
+
+
+  if (posicionX >= canvas.width) {
+
+    finalizarEscaneo();
+
+    return;
+
+  }
+
+
+  dibujarOriginal();
+
+
+  // Línea de escaneo
+
+  ctx.beginPath();
+
+  ctx.moveTo(posicionX, 0);
+
+  ctx.lineTo(
+    posicionX,
+    canvas.height
+  );
+
+  ctx.strokeStyle = "white";
+
+  ctx.lineWidth = 3;
+
+  ctx.shadowColor = "#00ffff";
+
+  ctx.shadowBlur = 15;
+
+  ctx.stroke();
+
+  ctx.shadowBlur = 0;
+
+
+  // Analizar color
+
+  const rgb =
+    analizarFranja(posicionX);
+
+
+  actualizarSonido(
+    rgb.r,
+    rgb.g,
+    rgb.b
+  );
+
+
+  actualizarInterfaz(
+    rgb.r,
+    rgb.g,
+    rgb.b
+  );
+
+
+  posicionX += 2;
+
+
+  const velocidad =
+    parseInt(velocidadSlider.value);
+
+
+  const espera =
+    mapear(
+      velocidad,
+      10,
+      150,
+      100,
+      5
+    );
+
+
+  temporizador =
+    setTimeout(
+      escanear,
+      espera
+    );
+
+}
+
+
+// ============================================
+// ANALIZAR FRANJA DE LA IMAGEN
+// ============================================
+
+function analizarFranja(x) {
+
+  const anchoAnalisis =
+    parseInt(tamanoSlider.value);
+
+
+  const inicioX =
+    Math.max(
+      0,
+      Math.floor(
+        x - anchoAnalisis / 2
+      )
+    );
+
+
+  const anchoReal =
+    Math.min(
+      anchoAnalisis,
+      canvas.width - inicioX
+    );
+
+
+  const datos =
+    imageDataOriginal.data;
+
+
+  let totalR = 0;
+  let totalG = 0;
+  let totalB = 0;
+
+  let contador = 0;
+
+
+  // Muestreamos verticalmente
+  // para no procesar millones de píxeles.
+
+  const saltoY =
+    Math.max(
+      1,
+      Math.floor(
+        canvas.height / 80
+      )
+    );
+
+
+  for (
+    let xx = inicioX;
+    xx < inicioX + anchoReal;
+    xx += 2
+  ) {
+
+    for (
+      let y = 0;
+      y < canvas.height;
+      y += saltoY
+    ) {
+
+      const indice =
+        (y * canvas.width + xx) * 4;
+
+
+      totalR += datos[indice];
+
+      totalG += datos[indice + 1];
+
+      totalB += datos[indice + 2];
+
+      contador++;
+
+    }
+
+  }
+
+
+  return {
+
+    r: totalR / contador,
+
+    g: totalG / contador,
+
+    b: totalB / contador
+
+  };
+
+}
+
+
+// ============================================
+// RGB → SONIDO
+// ============================================
+
+function actualizarSonido(r, g, b) {
+
+  if (!audioContext) return;
+
+
+  // ------------------------------------------
+  // R = NOTA
+  // ------------------------------------------
+
+  const indiceNota =
+    Math.floor(
+      mapear(
+        r,
+        0,
+        255,
+        0,
+        notas.length
+      )
+    );
+
+
+  const indiceSeguro =
+    Math.min(
+      notas.length - 1,
+      Math.max(
+        0,
+        indiceNota
+      )
+    );
+
+
+  const nota =
+    notas[indiceSeguro];
+
+
+  oscillator.frequency
+    .setTargetAtTime(
+      nota.frecuencia,
+      audioContext.currentTime,
+      0.03
+    );
+
+
+  // ------------------------------------------
+  // G = VOLUMEN
+  // ------------------------------------------
+
+  // Máximo limitado para evitar sonidos fuertes.
+
+  const volumen =
+    mapear(
+      g,
+      0,
+      255,
+      0.005,
+      0.18
+    );
+
+
+  gainNode.gain
+    .setTargetAtTime(
+      volumen,
+      audioContext.currentTime,
+      0.05
+    );
+
+
+  // ------------------------------------------
+  // B = EFECTO
+  // ------------------------------------------
+
+  const efecto =
+    mapear(
+      b,
+      0,
+      255,
+      0,
+      0.65
+    );
+
+
+  delayGain.gain
+    .setTargetAtTime(
+      efecto,
+      audioContext.currentTime,
+      0.08
+    );
+
+
+  // El azul también modifica el filtro.
+
+  const filtro =
+    mapear(
+      b,
+      0,
+      255,
+      700,
+      5000
+    );
+
+
+  filterNode.frequency
+    .setTargetAtTime(
+      filtro,
+      audioContext.currentTime,
+      0.08
+    );
+
+}
+
+
+// ============================================
+// INTERFAZ
+// ============================================
+
+function actualizarInterfaz(r, g, b) {
+
+  r = Math.round(r);
+  g = Math.round(g);
+  b = Math.round(b);
+
+
+  valorR.textContent = r;
+  valorG.textContent = g;
+  valorB.textContent = b;
+
+
+  barraR.style.width =
+    (r / 255 * 100) + "%";
+
+  barraG.style.width =
+    (g / 255 * 100) + "%";
+
+  barraB.style.width =
+    (b / 255 * 100) + "%";
+
+
+  // Nota actual
+
+  const indiceNota =
+    Math.min(
+      notas.length - 1,
+      Math.floor(
+        r / 256 *
+        notas.length
+      )
+    );
+
+
+  const nota =
+    notas[indiceNota];
+
+
+  notaTexto.textContent =
+    nota.nombre +
+    " — " +
+    Math.round(
+      nota.frecuencia
+    ) +
+    " Hz";
+
+
+  volumenTexto.textContent =
+    Math.round(
+      g / 255 * 100
+    ) + " %";
+
+
+  efectoTexto.textContent =
+    Math.round(
+      b / 255 * 100
+    ) + " %";
+
+}
+
+
+// ============================================
+// FINAL
+// ============================================
+
+function finalizarEscaneo() {
+
+  reproduciendo = false;
+
+  if (gainNode) {
+
+    gainNode.gain
+      .setTargetAtTime(
+        0,
+        audioContext.currentTime,
+        0.1
+      );
+
+  }
+
+  dibujarOriginal();
+
+  btnPlay.disabled = false;
+  btnStop.disabled = true;
+
+  estado.textContent =
+    "Sonificación terminada.";
+
+}
+
+
+// ============================================
+// REDIBUJAR IMAGEN
+// ============================================
+
+function dibujarOriginal() {
+
+  if (!imageDataOriginal) return;
+
+  ctx.putImageData(
+    imageDataOriginal,
+    0,
+    0
+  );
+
+}
+
+
+// ============================================
+// FUNCIÓN MAP
+// ============================================
+
+function mapear(
+  valor,
+  minEntrada,
+  maxEntrada,
+  minSalida,
+  maxSalida
+) {
+
+  return (
+    (valor - minEntrada) *
+    (maxSalida - minSalida)
+    /
+    (maxEntrada - minEntrada)
+    +
+    minSalida
+  );
+
+}
+
+</script>
+
+</body>
+</html>
