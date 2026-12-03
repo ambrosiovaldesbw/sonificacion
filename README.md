@@ -52,7 +52,9 @@ flowchart TD
 
 ## Registro y evidencias
 
-Sin video demostrativo, bocetos fechados ni registro de pruebas de usuario verificado.
+- [Ver video demostrativo de Sonificación RGB](https://ambrosiovaldesbw.github.io/Miportafolio/videos/demostracion-sonificacion-rgb.mp4) · Grabación con el audio generado por la aplicación al cargar una imagen de prueba, iniciar el barrido RGB y cambiar su velocidad.
+
+Faltan bocetos fechados y un registro verificable de pruebas de usuario.
 
 ## Resultado y aprendizajes
 
